@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Cashier Counter Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --happy: #22c55e;
+            --neutral: #f59e0b;
+            --sad: #ef4444;
+            --bg: #0a0f0d;
+            --surface: #111a14;
+            --border: #1e2e22;
+            --text: #d4f0dc;
+            --muted: #4d6b55;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle grid texture */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                    linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .mono { font-family: 'DM Mono', monospace; }
+
+        /* Glow effects */
+        .glow-happy { box-shadow: 0 0 20px rgba(34,197,94,0.15); }
+        .glow-neutral { box-shadow: 0 0 20px rgba(245,158,11,0.15); }
+        .glow-sad { box-shadow: 0 0 20px rgba(239,68,68,0.15); }
+
+        /* Animated pulse dot */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--happy);
+            animation: pulse-dot 1.5s ease-in-out infinite;
+            box-shadow: 0 0 6px var(--happy);
+        }
+
+        /* Stat cards */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+        }
+        .stat-card.happy::before { background: linear-gradient(90deg, transparent, var(--happy), transparent); }
+        .stat-card.neutral::before { background: linear-gradient(90deg, transparent, var(--neutral), transparent); }
+        .stat-card.sad::before { background: linear-gradient(90deg, transparent, var(--sad), transparent); }
+
+        /* Accent numbers */
+        .stat-value {
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+
+        /* Table styling */
+        .data-table th {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 10px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .data-table td {
+            padding: 12px 16px;
+            font-size: 0.875rem;
+            border-bottom: 1px solid rgba(30,46,34,0.5);
+            transition: background 0.15s;
+        }
+        .data-table tr:hover td { background: rgba(34,197,94,0.04); }
+        .data-table tr:last-child td { border-bottom: none; }
+
+        /* Status badge */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+        }
+        .badge.online { background: rgba(34,197,94,0.12); color: var(--happy); border: 1px solid rgba(34,197,94,0.25); }
+        .badge.offline { background: rgba(239,68,68,0.12); color: var(--sad); border: 1px solid rgba(239,68,68,0.25); }
+        .badge.idle    { background: rgba(245,158,11,0.12); color: var(--neutral); border: 1px solid rgba(245,158,11,0.25); }
+
+        /* Feed items */
+        .feed-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            animation: fadeIn 0.4s ease;
+        }
+        .feed-item:last-child { border-bottom: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        .feed-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .feed-icon.happy   { background: rgba(34,197,94,0.12);  border: 1px solid rgba(34,197,94,0.25); }
+        .feed-icon.neutral { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.25); }
+        .feed-icon.sad     { background: rgba(239,68,68,0.12);  border: 1px solid rgba(239,68,68,0.25); }
+
+        /* Chart container */
+        .chart-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            position: relative;
+        }
+
+        /* Refresh ring */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spin { animation: spin 1s linear infinite; }
+
+        /* Section label */
+        .section-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        /* Countdown ring */
+        .countdown-ring {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        /* Loading skeleton */
+        @keyframes shimmer {
+            0% { background-position: -400px 0; }
+            100% { background-position: 400px 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface) 25%, rgba(34,197,94,0.06) 50%, var(--surface) 75%);
+            background-size: 800px 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        /* Number ticker animation */
+        @keyframes countUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .count-anim { animation: countUp 0.35s ease forwards; }
+    </style>
+</head>
+<body class="relative z-10">
+
+<!-- ═══════════════════ HEADER ═══════════════════ -->
+<header style="background: rgba(10,15,13,0.9); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px);"
+        class="sticky top-0 z-50 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl"
+             style="background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.25);">
+            🍽️
+        </div>
+        <div>
+            <h1 class="text-lg font-bold tracking-tight" style="letter-spacing: -0.02em;">
+                Cashier Counter Analytics Dashboard
+            </h1>
+            <p class="text-xs mono" style="color: var(--muted);">Cashier Counter Feedback · ESP32 Device</p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-5">
+        <!-- Refresh countdown -->
+        <div class="countdown-ring hidden sm:flex">
+            <svg id="ring-svg" width="16" height="16" viewBox="0 0 16 16">
+                <circle cx="8" cy="8" r="6" fill="none" stroke="var(--border)" stroke-width="2"/>
+                <circle id="ring-progress" cx="8" cy="8" r="6" fill="none" stroke="var(--happy)"
+                        stroke-width="2" stroke-linecap="round"
+                        stroke-dasharray="37.7" stroke-dashoffset="0"
+                        transform="rotate(-90 8 8)" style="transition: stroke-dashoffset 1s linear;"/>
+            </svg>
+            <span id="countdown-text">5s</span>
+        </div>
+
+        <!-- System status -->
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full"
+             style="background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);">
+            <div class="pulse-dot"></div>
+            <span class="text-xs font-semibold mono" style="color: var(--happy);">SYSTEM ONLINE</span>
+        </div>
+
+        <!-- Last updated -->
+        <div class="text-xs mono hidden md:block" style="color: var(--muted);">
+            Updated <span id="last-updated">—</span>
+        </div>
+    </div>
+</header>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- ── STAT CARDS ── -->
+    <section>
+        <p class="section-label">Live Metrics</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+            <!-- Total Feedbacks -->
+            <div class="stat-card happy glow-happy">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <p class="text-xs mono mb-1" style="color: var(--muted); letter-spacing:0.1em;">TOTAL FEEDBACKS</p>
+                        <div class="stat-value" id="stat-total" style="color: var(--text);">
+                            <span class="skeleton" style="width:80px;height:2.8rem;">&#8203;</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
+                         style="background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.2);">📊</div>
+                </div>
+                <div class="text-xs mono" style="color: var(--muted);">
+                    <span style="color:var(--happy);">▲</span>&nbsp;Cashier counter responses
+                </div>
+            </div>
+
+            <!-- Happiness Rate -->
+            <div class="stat-card neutral glow-neutral">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <p class="text-xs mono mb-1" style="color: var(--muted); letter-spacing:0.1em;">HAPPINESS RATE</p>
+                        <div class="stat-value" id="stat-happiness" style="color: var(--neutral);">
+                            <span class="skeleton" style="width:90px;height:2.8rem;">&#8203;</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
+                         style="background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2);">😊</div>
+                </div>
+                <div class="text-xs mono" style="color: var(--muted);">happy / total × 100</div>
+            </div>
+
+            <!-- Average Score -->
+            <div class="stat-card sad glow-sad">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <p class="text-xs mono mb-1" style="color: var(--muted); letter-spacing:0.1em;">AVERAGE SCORE</p>
+                        <div class="stat-value" id="stat-avg" style="color: var(--sad);">
+                            <span class="skeleton" style="width:70px;height:2.8rem;">&#8203;</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl"
+                         style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2);">🎯</div>
+                </div>
+                <div class="text-xs mono" style="color: var(--muted);">(3×H + 2×N + 1×S) / total</div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ── CHART + FEED (side by side) ── -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+        <!-- Bar Chart (3/5) -->
+        <section class="lg:col-span-3 chart-wrap">
+            <p class="section-label">Vote Distribution</p>
+            <div style="height: 280px; position: relative;">
+                <canvas id="sentiment-chart"></canvas>
+            </div>
+            <div class="flex justify-center gap-6 mt-4">
+                <div class="flex items-center gap-2 text-xs mono" style="color:var(--muted);">
+                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--happy);"></span> Happy
+                </div>
+                <div class="flex items-center gap-2 text-xs mono" style="color:var(--muted);">
+                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--neutral);"></span> Neutral
+                </div>
+                <div class="flex items-center gap-2 text-xs mono" style="color:var(--muted);">
+                    <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--sad);"></span> Sad
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Activity Feed (2/5) -->
+        <section class="lg:col-span-2"
+                 style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px;">
+            <p class="section-label">Recent Activity</p>
+            <div id="feed-list" class="space-y-0">
+                <!-- Skeleton rows -->
+                <div class="feed-item" style="opacity:0.4;">
+                    <div class="feed-icon" style="background:var(--border);"></div>
+                    <div class="flex-1">
+                        <div class="skeleton" style="width:80%;height:14px;display:block;margin-bottom:6px;"></div>
+                        <div class="skeleton" style="width:50%;height:10px;display:block;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ── POD STATUS TABLE ── -->
+    <section style="background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;">
+        <div class="px-6 pt-6 pb-4">
+            <p class="section-label">Cashier Counter Status</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table w-full">
+                <thead>
+                <tr>
+                    <th>Counter ID</th>
+                    <th>Name</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Last Ping</th>
+                </tr>
+                </thead>
+                <tbody id="pod-table-body">
+                <tr>
+                    <td colspan="5" class="text-center py-8 mono text-sm" style="color:var(--muted);">
+                        Loading pod data…
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<footer class="text-center py-6 text-xs mono" style="color: var(--muted);">
+    Customer Sentiment · Cashier Counter · Spring Boot Backend · Auto-refresh every 5s
+</footer>
+
+<!-- ═══════════════════ SCRIPT ═══════════════════ -->
+<script>
+    // ─── CONFIG ──────────────────────────────────────────────
+    const API_BASE    = 'http://localhost:8080';
+    const REFRESH_MS  = 5000;
+    const ENDPOINTS   = {
+        stats: `${API_BASE}/api/stats`,
+        chart: `${API_BASE}/api/chart`,
+        feed:  `${API_BASE}/api/feed`,
+        pods:  `${API_BASE}/api/pods`,
+    };
+
+    const C = { happy: '#22c55e', neutral: '#f59e0b', sad: '#ef4444' };
+
+    // ─── CHART SETUP ─────────────────────────────────────────
+    const chartCtx = document.getElementById('sentiment-chart').getContext('2d');
+    const sentimentChart = new Chart(chartCtx, {
+        type: 'bar',
+        data: {
+            labels: ['😊 Happy', '😐 Neutral', '😞 Sad'],
+            datasets: [{
+                label: 'Votes',
+                data: [0, 0, 0],
+                backgroundColor: [
+                    'rgba(34,197,94,0.25)',
+                    'rgba(245,158,11,0.25)',
+                    'rgba(239,68,68,0.25)',
+                ],
+                borderColor: [C.happy, C.neutral, C.sad],
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#111a14',
+                    borderColor: '#1e2e22',
+                    borderWidth: 1,
+                    titleFont: { family: 'DM Mono', size: 11 },
+                    bodyFont:  { family: 'DM Mono', size: 13 },
+                    titleColor: '#4d6b55',
+                    bodyColor:  '#d4f0dc',
+                    padding: 12,
+                    callbacks: {
+                        label: ctx => `  ${ctx.parsed.y} votes`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid:  { color: 'rgba(30,46,34,0.5)' },
+                    ticks: { color: '#4d6b55', font: { family: 'DM Mono', size: 12 } },
+                    border: { color: '#1e2e22' }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid:  { color: 'rgba(30,46,34,0.5)' },
+                    ticks: { color: '#4d6b55', font: { family: 'DM Mono', size: 11 }, stepSize: 1 },
+                    border: { color: '#1e2e22' }
+                }
+            }
+        }
+    });
+
+    // ─── HELPERS ─────────────────────────────────────────────
+    function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function moodIcon(mood) {
+        const m = (mood || '').toLowerCase();
+        if (m === 'happy')   return { emoji: '😊', cls: 'happy' };
+        if (m === 'neutral') return { emoji: '😐', cls: 'neutral' };
+        if (m === 'sad')     return { emoji: '😞', cls: 'sad' };
+        return { emoji: '❓', cls: '' };
+    }
+
+    function animateValue(el, newVal) {
+        el.classList.remove('count-anim');
+        void el.offsetWidth; // reflow
+        el.textContent = newVal;
+        el.classList.add('count-anim');
+    }
+
+    function statusBadge(status) {
+        const s = (status || '').toLowerCase();
+        if (s === 'online')  return `<span class="badge online"><span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;"></span>${status}</span>`;
+        if (s === 'offline') return `<span class="badge offline"><span style="width:5px;height:5px;border-radius:50%;background:#ef4444;display:inline-block;"></span>${status}</span>`;
+        return `<span class="badge idle"><span style="width:5px;height:5px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>${status || 'Idle'}</span>`;
+    }
+
+    // Fallback mock data (used if backend is unreachable — remove in production)
+    function mockStats() {
+        const h = Math.floor(Math.random()*80)+50;
+        const n = Math.floor(Math.random()*40)+20;
+        const s = Math.floor(Math.random()*20)+5;
+        const total = h+n+s;
+        return {
+            total,
+            happinessRate: ((h/total)*100).toFixed(1),
+            averageScore:  (((3*h)+(2*n)+(1*s))/total).toFixed(2),
+            chart: { happy: h, neutral: n, sad: s },
+            feed: Array.from({length:5},(_,i)=>({
+                id: total-i,
+                mood: ['happy','neutral','sad'][Math.floor(Math.random()*3)],
+                podName: `Cashier Counter`,
+                timestamp: Date.now()-(i*47000)
+            })),
+            pods: [
+                { id:'CC-001', name:'Cashier Counter', location:'Main Billing Area', status:'Online', lastPing: Date.now()-3000 },
+            ]
+        };
+    }
+
+    // ─── UPDATE FUNCTIONS ─────────────────────────────────────
+    function updateStats(data) {
+        animateValue(document.getElementById('stat-total'),     data.total ?? '—');
+        animateValue(document.getElementById('stat-happiness'), (data.happinessRate ?? '—') + '%');
+        animateValue(document.getElementById('stat-avg'),       data.averageScore ?? '—');
+    }
+
+    function updateChart(data) {
+        sentimentChart.data.datasets[0].data = [
+            data.happy ?? 0,
+            data.neutral ?? 0,
+            data.sad ?? 0,
+        ];
+        sentimentChart.update('active');
+    }
+
+    function updateFeed(feedItems) {
+        const container = document.getElementById('feed-list');
+        if (!feedItems || !feedItems.length) {
+            container.innerHTML = `<p class="text-center text-sm mono py-6" style="color:var(--muted);">No feedback yet.</p>`;
+            return;
+        }
+        container.innerHTML = feedItems.slice(0,5).map(item => {
+            const { emoji, cls } = moodIcon(item.mood);
+            return `
+          <div class="feed-item">
+            <div class="feed-icon ${cls}">${emoji}</div>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold mb-0.5" style="color:var(--text);">
+                ${item.mood ? item.mood.charAt(0).toUpperCase()+item.mood.slice(1) : 'Unknown'} Feedback
+              </div>
+              <div class="text-xs mono" style="color:var(--muted);">
+                ${item.podName || 'Unknown Pod'} &nbsp;·&nbsp;
+                <span style="color:var(--muted);">${formatTime(item.timestamp)}</span>
+              </div>
+            </div>
+            <div class="text-xs mono ml-2" style="color:var(--muted);">#${item.id || ''}</div>
+          </div>`;
+        }).join('');
+    }
+
+    function updatePods(pods) {
+        const tbody = document.getElementById('pod-table-body');
+        if (!pods || !pods.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 mono text-sm" style="color:var(--muted);">No counter registered.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = pods.map(pod => `
+        <tr>
+          <td class="mono text-xs" style="color:var(--muted);">${pod.id}</td>
+          <td class="font-semibold">${pod.name}</td>
+          <td class="mono text-sm" style="color:var(--muted);">${pod.location}</td>
+          <td>${statusBadge(pod.status)}</td>
+          <td class="mono text-xs" style="color:var(--muted);">${formatTime(pod.lastPing)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ─── FETCH LOGIC ──────────────────────────────────────────
+    async function safeFetch(url) {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+    }
+
+    async function refresh() {
+        /* ── Replace this block with real API calls when backend is ready ──
+        try {
+          const [stats, chart, feed, pods] = await Promise.all([
+            safeFetch(ENDPOINTS.stats),
+            safeFetch(ENDPOINTS.chart),
+            safeFetch(ENDPOINTS.feed),
+            safeFetch(ENDPOINTS.pods),
+          ]);
+          updateStats(stats);
+          updateChart(chart);
+          updateFeed(feed);
+          updatePods(pods);
+        } catch (err) {
+          console.warn('API error, using mock data:', err.message);
+          // fall through to mock
+        }
+        ── End real API block ── */
+
+        // ── MOCK DATA (remove once backend is live) ──
+        const mock = mockStats();
+        updateStats(mock);
+        updateChart(mock.chart);
+        updateFeed(mock.feed);
+        updatePods(mock.pods);
+        // ─────────────────────────────────────────────
+
+        document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+    }
+
+    // ─── COUNTDOWN RING ──────────────────────────────────────
+    const CIRCUMFERENCE = 37.7;
+    let countdown = REFRESH_MS / 1000;
+
+    function tickCountdown() {
+        countdown--;
+        if (countdown < 0) countdown = REFRESH_MS / 1000;
+        document.getElementById('countdown-text').textContent = countdown + 's';
+        const offset = CIRCUMFERENCE * (1 - countdown / (REFRESH_MS / 1000));
+        document.getElementById('ring-progress').style.strokeDashoffset = offset;
+    }
+
+    // ─── INIT ─────────────────────────────────────────────────
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+    setInterval(tickCountdown, 1000);
+</script>
+</body>
+</html>

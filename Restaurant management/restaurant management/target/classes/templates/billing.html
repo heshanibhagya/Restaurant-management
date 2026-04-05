@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Billing Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts - Modern typography -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        /* ═══════════════════════════════════════════
+           BILLING DASHBOARD — BLACK PREMIUM THEME
+        ═══════════════════════════════════════════ */
+
+        /* ── GLOBAL BACKGROUND & LAYOUT ── */
+        html,
+        body {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('https://www.byphotoz.com/wp-content/uploads/2018/01/indian-food-food-photography-zurich-food-photographer-switzerland-asian-kitchen-indian-kitche-zurich-gloria-bressan-1.jpg') center/cover fixed !important;
+            background-color: #000000 !important;
+            backdrop-filter: none !important;
+            color: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            transition: background 0.5s ease;
+        }
+
+        body.dashboard-bg {
+            background: #121212 !important;
+        }
+
+        /* ── SIDEBAR: SOLID BLACK ── */
+        .sidebar {
+            background: #000000 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        .nav-item {
+            margin-bottom: 12px !important;
+            border-radius: 12px !important;
+        }
+
+        /* Active nav item: yellow highlight box */
+        .nav-item.active {
+            background: #f5c518 !important;
+            color: #000000 !important;
+            border: none !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        .nav-item.active .nav-icon,
+        .nav-item.active .nav-text {
+            color: #000000 !important;
+            text-shadow: none !important;
+        }
+
+        /* Inactive nav items: Glass tiles */
+        .nav-item:not(.active) {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            box-shadow: none !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        .nav-item:not(.active):hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            color: #ffffff !important;
+        }
+
+        /* ── TOP HEADER: SOLID MATTE ── */
+        .header {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-bottom: 1px solid #333 !important;
+        }
+
+        .header-center {
+            color: #ffffff !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        .header-date {
+            color: #ffffff !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* Logout: light gray text, no box */
+        .logout-btn {
+            background: transparent !important;
+            border: none !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        .logout-btn:hover {
+            color: #ffffff !important;
+            background: transparent !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* ── MAIN CONTENT AREA ── */
+        .main-wrapper {
+            background: transparent !important;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .main {
+            min-height: 0 !important;
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 32px 16px !important;
+            display: none;
+        }
+
+        .main.active {
+            display: flex !important;
+            flex-direction: column;
+        }
+
+        .main-dashboard {
+            flex: 1;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            grid-template-rows: auto 1fr !important;
+            gap: 16px !important;
+            min-height: 0;
+            margin-top: 0 !important;
+        }
+
+        /* ── PANELS & GENERIC CARDS: SOLID MATTE ── */
+        .glass-card,
+        .panel,
+        .card {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #333 !important;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5) !important;
+        }
+
+        .panel-title {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* ══════════════════════════════════════════
+           VIBRANT STAT CARDS
+        ══════════════════════════════════════════ */
+
+        /* Card 1 – Total Sales */
+        #card-total-sales {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #333 !important;
+            border-top: 3px solid #2ecc71 !important;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.4) !important;
+            border-radius: 18px !important;
+        }
+
+        #card-total-sales .panel-header,
+        #card-total-sales .panel-body {
+            background: transparent !important;
+        }
+
+        #card-total-sales .panel-title,
+        #card-total-sales .stat-value,
+        #card-total-sales .stat-label,
+        #card-total-sales .currency {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* Card 2 – Bills Processed */
+        #card-bills-processed {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #333 !important;
+            border-top: 3px solid #bb8fce !important;
+            box-shadow: 0 0 20px rgba(187, 143, 206, 0.4) !important;
+            border-radius: 18px !important;
+        }
+
+        #card-bills-processed .panel-header,
+        #card-bills-processed .panel-body {
+            background: transparent !important;
+        }
+
+        #card-bills-processed .panel-title,
+        #card-bills-processed .stat-value,
+        #card-bills-processed .stat-label,
+        #card-bills-processed .currency {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* Card 3 – Cash Collected */
+        #card-cash-collected {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #333 !important;
+            border-top: 3px solid #5dade2 !important;
+            box-shadow: 0 0 20px rgba(93, 173, 226, 0.4) !important;
+            border-radius: 18px !important;
+        }
+
+        #card-cash-collected .panel-header,
+        #card-cash-collected .panel-body {
+            background: transparent !important;
+        }
+
+        #card-cash-collected .panel-title,
+        #card-cash-collected .stat-value,
+        #card-cash-collected .stat-label,
+        #card-cash-collected .currency {
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* ══════════════════════════════════════════
+           CHART CARDS ROW
+        ══════════════════════════════════════════ */
+        .chart-row {
+            grid-column: 1 / -1;
+            display: flex !important;
+            gap: 16px;
+            margin-top: 0;
+            min-height: 0;
+        }
+
+        .chart-card {
+            flex: 1;
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #333 !important;
+            border-radius: 18px !important;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5) !important;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chart-card-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #ffffff;
+            margin-bottom: 12px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+            flex-shrink: 0;
+        }
+
+        .chart-card-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 0;
+        }
+
+        /* Donut legend beside the chart */
+        .donut-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            width: 100%;
+        }
+
+        .donut-canvas-wrap {
+            width: 140px;
+            height: 140px;
+            flex-shrink: 0;
+        }
+
+        .donut-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .donut-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #c0c0c0;
+            font-weight: 500;
+        }
+
+        .donut-legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .donut-legend-item span.pct {
+            font-weight: 700;
+            color: #ffffff;
+            margin-left: auto;
+            padding-left: 12px;
+        }
+
+        /* ══════════════════════════════════════════
+           TRENDING ORDERS SECTION
+        ══════════════════════════════════════════ */
+        .trending-section {
+            margin-top: 16px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+
+        .trending-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #9e9e9e;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .trending-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .trend-card {
+            flex: 1;
+            background: #1e1e1e !important;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #333 !important;
+            min-height: 140px;
+            position: relative;
+            padding: 0;
+        }
+
+        .trend-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        .trend-img-wrap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .trend-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .trend-card:hover .trend-img-wrap img {
+            transform: scale(1.05);
+            /* elegant hover zoom */
+        }
+
+        .trend-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 16px 14px;
+            /* extra top padding for fade */
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent) !important;
+            z-index: 2;
+            margin: 0;
+            border-top: none !important;
+        }
+
+        /* ══════════════════════════════════════════
+           MAIN PAGES CARDS - GLOWING GREEN STYLING
+        ══════════════════════════════════════════ */
+
+        /* Active Orders, Bill Details, Payment, Print Invoice (Dark with Green Glow) */
+        #orders-section .panel,
+        #bill-section .panel,
+        #payment-section .panel,
+        #confirm-section .glass-card {
+            background: #1e1e1e !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.5) !important;
+            border-radius: 18px !important;
+            color: #ffffff !important;
+        }
+
+        /* Readability & Reset for Dark Theme */
+        #orders-section .panel .panel-title,
+        #bill-section .panel .panel-title,
+        #payment-section .panel .panel-title,
+        #confirm-section .glass-card .panel-title,
+        #orders-section .panel th,
+        #orders-section .panel td,
+        #bill-section .panel th,
+        #bill-section .panel td,
+        #orders-section .panel .order-info,
+        #orders-section .panel .order-id,
+        #bill-section .panel .totals-row span,
+        #bill-section .panel .label,
+        #bill-section .panel .discount-suffix,
+        #payment-section .panel div,
+        #confirm-section .glass-card div {
+            color: #ffffff !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8) !important;
+        }
+
+        /* Inputs for dark theme */
+        #bill-section .panel input,
+        #payment-section .panel input {
+            background: rgba(255, 255, 255, 0.1) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        }
+
+        #bill-section .panel table th,
+        #bill-section .panel table td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        #payment-section .panel .pay-method {
+            border-color: rgba(255, 255, 255, 0.2) !important;
+        }
+
+        #payment-section .panel .pay-method.selected {
+            background: rgba(46, 204, 113, 0.2) !important;
+            border-color: #2ecc71 !important;
+            color: #ffffff !important;
+        }
+
+        /* ── BUTTON STYLING (Neon Green Glow) ── */
+        #orders-section .panel button,
+        #bill-section .panel button,
+        #payment-section .panel button,
+        #confirm-section .glass-card button {
+            background: transparent !important;
+            color: #2ecc71 !important;
+            border: 1px solid #2ecc71 !important;
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.4) !important;
+            text-shadow: 0 0 5px rgba(46, 204, 113, 0.5) !important;
+            font-family: 'DM Sans', sans-serif !important;
+            font-size: 14px !important;
+            padding: 10px 18px !important;
+            border-radius: 8px !important;
+            transition: all 0.3s ease !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 1px !important;
+            cursor: pointer;
+        }
+
+        #orders-section .panel button:hover,
+        #bill-section .panel button:hover,
+        #payment-section .panel button:hover,
+        #confirm-section .glass-card button:hover {
+            background: rgba(46, 204, 113, 0.1) !important;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.8) !important;
+            transform: translateY(-2px) !important;
+            color: #ffffff !important;
+        }
+
+        /* Smaller buttons inside rows (edit/view/delete) */
+        #orders-section .panel .action-btn,
+        #bill-section .panel .action-btn {
+            padding: 6px 14px !important;
+            font-size: 11px !important;
+            border-radius: 6px !important;
+        }
+
+        /* ── RED NEON GLOW FOR CANCEL/DELETE BUTTONS ── */
+        #orders-section .panel button.btn-cancel,
+        #bill-section .panel button.btn-cancel,
+        #payment-section .panel button.btn-cancel,
+        #confirm-section .glass-card button.btn-cancel,
+        #orders-section .panel button.btn-delete,
+        #bill-section .panel button.btn-delete,
+        #payment-section .panel button.btn-delete,
+        #confirm-section .glass-card button.btn-delete,
+        .modal button.btn-modal-cancel,
+        .inv-actions button.inv-btn-delete {
+            color: #e74c3c !important;
+            border-color: #e74c3c !important;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.4) !important;
+            text-shadow: 0 0 5px rgba(231, 76, 60, 0.5) !important;
+        }
+
+        #orders-section .panel button.btn-cancel:hover,
+        #bill-section .panel button.btn-cancel:hover,
+        #payment-section .panel button.btn-cancel:hover,
+        #confirm-section .glass-card button.btn-cancel:hover,
+        #orders-section .panel button.btn-delete:hover,
+        #bill-section .panel button.btn-delete:hover,
+        #payment-section .panel button.btn-delete:hover,
+        #confirm-section .glass-card button.btn-delete:hover,
+        .modal button.btn-modal-cancel:hover,
+        .inv-actions button.inv-btn-delete:hover {
+            background: rgba(231, 76, 60, 0.1) !important;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.8) !important;
+            transform: translateY(-2px) !important;
+            color: #ffffff !important;
+        }
+
+        /* ══════════════════════════════════════════
+           PRINT / PDF STYLES
+           Only the .invoice-card is visible on print.
+           Everything else is hidden.
+        ══════════════════════════════════════════ */
+        @media print {
+
+            /* ── Reset page to white paper ── */
+            @page {
+                size: A4 portrait;
+                margin: 10mm 12mm;
+            }
+
+            html,
+            body {
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #000000 !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            /* ── Hide all UI chrome ── */
+            .sidebar,
+            .header,
+            .main,
+            .main-wrapper,
+            .modal-overlay,
+            .toast,
+            .trending-section,
+            .chart-row,
+            .inv-actions {
+                display: none !important;
+            }
+
+            /* ── Show the invoice overlay as a flat document ── */
+            .invoice-overlay {
+                display: block !important;
+                position: static !important;
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+
+            /* ── Invoice card: white, full-width ── */
+            .invoice-card {
+                background: #ffffff !important;
+                color: #000000 !important;
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* ── Header block ── */
+            .inv-header {
+                background: #111111 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .inv-title,
+            .inv-subtitle {
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Meta rows (Invoice No, Date, etc.) ── */
+            .inv-meta-label {
+                color: #555555 !important;
+            }
+
+            .inv-meta-value {
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+
+            .inv-meta-row {
+                border-bottom: 1px solid #dddddd !important;
+            }
+
+            /* ── Invoice Table — full width, visible borders ── */
+            .inv-items {
+                padding: 0 !important;
+                margin: 16px 0 !important;
+            }
+
+            .inv-items-label {
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+
+            .inv-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 13px !important;
+            }
+
+            .inv-table thead {
+                background: #111111 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .inv-table thead th {
+                color: #ffffff !important;
+                padding: 8px 12px !important;
+                text-align: left !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .inv-table tbody td {
+                color: #000000 !important;
+                padding: 8px 12px !important;
+                border-bottom: 1px solid #eeeeee !important;
+                background: #ffffff !important;
+            }
+
+            .inv-table tbody tr:nth-child(even) td {
+                background: #f9f9f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* Force .currency tag to black */
+            .currency {
+                color: #000000 !important;
+            }
+
+            /* ── Totals section (Subtotal, Service Charge, Total) ── */
+            .inv-totals,
+            .inv-total-row {
+                color: #000000 !important;
+            }
+
+            .inv-total-row {
+                border-bottom: 1px solid #eeeeee !important;
+                padding: 6px 36px !important;
+            }
+
+            .inv-total-grand {
+                background: #111111 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .grand-amt {
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Discount box ── */
+            .inv-discount-box {
+                border: 1px solid #cccccc !important;
+                background: #f5f5f5 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .inv-discount-label,
+            .inv-discount-col-label,
+            .inv-discount-col-value {
+                color: #000000 !important;
+            }
+
+            .highlight {
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+
+            .inv-discount-pill {
+                background: #111111 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* ── Payment rows ── */
+            .inv-pay-row {
+                color: #000000 !important;
+                padding: 6px 36px !important;
+            }
+
+            .inv-pay-value,
+            .inv-balance-value {
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+
+            /* ── Footer ── */
+            .inv-footer {
+                border-top: 1px solid #cccccc !important;
+            }
+
+            .inv-thankyou,
+            .inv-footer-note,
+            .inv-footer-stars {
+                color: #333333 !important;
+            }
+        }
+
+        /* ── TABLE NUMBER VALIDATION ── */
+        .input-error {
+            border: 2px solid #ff4444 !important;
+            box-shadow: 0 0 8px rgba(255, 68, 68, 0.4) !important;
+        }
+
+        .field-error-msg {
+            color: #ff4444;
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .field-error-msg.visible {
+            display: block;
+        }
+
+        .btn-modal-save:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+    </style>
+
+
+
+</head>
+
+<body>
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-brand-text">
+                    <div class="sidebar-brand">Ceylon Culture</div>
+                    <div class="sidebar-subtitle">Restaurant</div>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-item active" onclick="switchSection('dashboard',this)">
+                <span class="nav-icon">📊</span><span class="nav-text">Dashboard</span>
+            </div>
+            <div class="nav-item" onclick="switchSection('orders',this)">
+                <span class="nav-icon">📋</span><span class="nav-text">Active Orders</span>
+            </div>
+            <div class="nav-item" onclick="switchSection('bill',this)">
+                <span class="nav-icon">📄</span><span class="nav-text">Bill Details</span>
+            </div>
+            <div class="nav-item" onclick="switchSection('payment',this)">
+                <span class="nav-icon">💳</span><span class="nav-text">Payment</span>
+            </div>
+            <div class="nav-item" onclick="switchSection('confirm',this)">
+                <span class="nav-icon">🖨️</span><span class="nav-text">Print Invoice</span>
+            </div>
+            <a href="/sentiment" class="nav-item" style="text-decoration:none;"><span class="nav-icon">😊</span><span
+                    class="nav-text">Sentiment Pod</span></a>
+        </nav>
+    </aside>
+
+    <!-- ── MAIN WRAPPER ── -->
+    <div class="main-wrapper">
+
+        <header class="header">
+            <div class="header-left">
+                <div class="header-logo">🍽️</div>
+            </div>
+            <div class="header-center" id="headerTitle">Billing Management System</div>
+            <div class="header-right">
+                <div class="header-date" id="currentDate"></div>
+                <button class="logout-btn" onclick="showToast('Logging out...')">🚪 Logout</button>
+            </div>
+        </header>
+
+        <!-- ── DASHBOARD SECTION ── -->
+        <div class="main active" id="dashboard-section" style="display:flex;">
+            <div class="main-dashboard">
+                <!-- STAT CARD 1: Total Sales (Teal Green) -->
+                <div class="glass-card compact" id="card-total-sales">
+                    <div class="panel-header"><span class="panel-title">💰 Total Sales</span></div>
+                    <div class="panel-body">
+                        <div class="stat-value" id="totalSalesDisplay"><span class="currency">LKR</span> 84,250</div>
+                        <div class="stat-label">↑ 12% vs yesterday</div>
+                    </div>
+                </div>
+                <!-- STAT CARD 2: Bills Processed (Purple) -->
+                <div class="glass-card compact" id="card-bills-processed">
+                    <div class="panel-header"><span class="panel-title">🧾 Bills Processed</span></div>
+                    <div class="panel-body">
+                        <div class="stat-value" id="billsProcessedDisplay">47</div>
+                        <div class="stat-label">Today so far</div>
+                    </div>
+                </div>
+                <!-- STAT CARD 3: Cash Collected (Sky Blue) -->
+                <div class="glass-card compact" id="card-cash-collected">
+                    <div class="panel-header"><span class="panel-title">💵 Cash Collected</span></div>
+                    <div class="panel-body">
+                        <div class="stat-value" id="cashCollectedDisplay"><span class="currency">LKR</span> 61,800</div>
+                        <div class="stat-label">73% of sales</div>
+                    </div>
+                </div>
+                <!-- ── CHART CARDS ROW ── -->
+                <div class="chart-row">
+                    <!-- Left: Order Distribution (Doughnut Chart) -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">📊 Order Distribution</div>
+                        <div class="chart-card-body">
+                            <div class="donut-wrapper">
+                                <div class="donut-canvas-wrap">
+                                    <canvas id="salesDonutChart"></canvas>
+                                </div>
+                                <div class="donut-legend" id="donutLegend">
+                                    <div class="donut-legend-item">
+                                        <span class="donut-legend-dot" style="background:#27AE60;"></span>
+                                        Dine-In <span class="pct" id="pctDineIn">0%</span>
+                                    </div>
+                                    <div class="donut-legend-item">
+                                        <span class="donut-legend-dot" style="background:#E67E22;"></span>
+                                        Takeaway <span class="pct" id="pctTakeaway">0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Right: Weekly Order Volume (Bar Chart) -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">📈 Weekly Order Volume</div>
+                        <div class="chart-card-body">
+                            <canvas id="orderBarChart" style="max-height:220px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── TRENDING ORDERS SECTION ── -->
+            <div class="trending-section">
+                <div class="trending-title">🔥 Trending Orders</div>
+                <div class="trending-row">
+                    <!-- Card 1: Chicken Pie -->
+                    <div class="trend-card">
+                        <div class="trend-img-wrap">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSF-I2-neeKmjgI2sK9qtc1DNsv8-Kcc7DBTQ&s"
+                                alt="Chicken Pie" />
+                        </div>
+                        <div class="trend-label teal">Chicken Pie &nbsp;|&nbsp; LKR 890</div>
+                    </div>
+                    <!-- Card 2: Chef's Salad -->
+                    <div class="trend-card">
+                        <div class="trend-img-wrap">
+                            <img src="https://eggs.ca/wp-content/uploads/2013/04/chopped-chef-salad-1664x832-1.jpg"
+                                alt="Chef Salad" />
+                        </div>
+                        <div class="trend-label purple">Chef's Salad &nbsp;|&nbsp; LKR 750</div>
+                    </div>
+                    <!-- Card 3: Special Kottu -->
+                    <div class="trend-card">
+                        <div class="trend-img-wrap">
+                            <img src="https://www.maggi.lk/sites/default/files/srh_recipes/de0a5945fe8e322a4d7711389c7a4830.jpg"
+                                alt="Special Kottu" />
+                        </div>
+                        <div class="trend-label blue">Special Kottu &nbsp;|&nbsp; LKR 990</div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- END dashboard-section -->
+
+        <!-- ── ORDERS SECTION ── -->
+        <div class="main" id="orders-section" style="display:none;">
+            <div class="main-orders">
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">📋 Active Orders</span>
+                        <button class="btn-add-order" onclick="openAddOrderModal()">＋ New Order</button>
+                    </div>
+                    <div class="panel-body" id="ordersPanel"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── BILL SECTION ── -->
+        <div class="main" id="bill-section" style="display:none;">
+            <div class="main-bill">
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">📄 Bill Details</span>
+                        <span id="activeOrderLabel" class="label">No order selected</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="bill-layout">
+                            <div class="bill-table-wrap">
+                                <table class="bill-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Item Name</th>
+                                            <th>Qty</th>
+                                            <th>Unit Price</th>
+                                            <th>Total</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="billItems"></tbody>
+                                    <tfoot>
+                                        <tr class="add-item-row">
+                                            <td colspan="5"><button class="btn-add-item" onclick="openAddItemModal()">＋
+                                                    Add Item</button></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                                <div class="bill-actions">
+                                    <button class="btn-save" onclick="showToast('💾 Bill saved successfully!')">💾
+                                        Save</button>
+                                    <button class="btn-cancel" onclick="showToast('❌ Bill cancelled.')">✕
+                                        Cancel</button>
+                                </div>
+                            </div>
+
+                            <!-- TOTALS WITH DISCOUNT -->
+                            <div class="bill-summary-wrap">
+                                <div class="totals-section">
+                                    <div class="totals-row"><span>Subtotal</span><span id="subtotal"><span
+                                                class="currency">LKR</span> 0.00</span>
+                                    </div>
+                                    <div class="totals-row"><span>Service Charge (10%)</span><span
+                                            id="serviceCharge"><span class="currency">LKR</span> 0.00</span></div>
+
+                                    <!-- DISCOUNT CONTROLS -->
+                                    <div class="discount-divider"></div>
+                                    <div class="discount-row">
+                                        <div style="display:flex;align-items:center;gap:8px;">
+                                            <span class="label" style="color:var(--purple);">🏷️ Discount</span>
+                                            <span class="discount-badge" id="discountBadge"
+                                                style="display:none;"></span>
+                                        </div>
+                                        <div class="discount-controls">
+                                            <button class="discount-type-btn pct active" id="btnPct"
+                                                onclick="setDiscountType('pct')">%</button>
+                                            <button class="discount-type-btn flat" id="btnFlat"
+                                                onclick="setDiscountType('flat')">LKR</button>
+                                            <div class="discount-input-wrap">
+                                                <input class="discount-input" type="number" id="discountValue" min="0"
+                                                    placeholder="0" oninput="calcTotals()" />
+                                                <span class="discount-suffix" id="discountSuffix">%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="discount-note-row">
+                                        <span>📝</span>
+                                        <input class="discount-note-input" type="text" id="discountNote"
+                                            placeholder="Discount reason..." />
+                                    </div>
+                                    <div class="totals-row" id="discountAmountRow" style="display:none;">
+                                        <span style="color:var(--purple);">Discount Applied</span>
+                                        <span class="discount-amount-val" id="discountAmountDisplay">− <span
+                                                class="currency">LKR</span> 0.00</span>
+                                    </div>
+                                    <div class="discount-divider"></div>
+
+                                    <div class="totals-row total-final">
+                                        <span>TOTAL</span>
+                                        <span class="amount" id="totalAmount"><span class="currency">LKR</span>
+                                            0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ── PAYMENT SECTION ── -->
+        <div class="main" id="payment-section" style="display:none;">
+            <div class="main-payment">
+                <div class="panel">
+                    <div class="panel-header"><span class="panel-title">💳 Payment</span></div>
+                    <div class="panel-body">
+                        <div class="payment-total-card">
+                            <div class="payment-total-label">Total Due</div>
+                            <div class="payment-total-amount"><span class="payment-total-currency">LKR</span><span
+                                    id="payTotal">0.00</span></div>
+                        </div>
+
+                        <!-- Discount summary on payment page -->
+                        <div class="payment-discount-summary" id="payDiscountSummary" style="display:none;">
+                            <div>
+                                <div class="label">🏷️ Discount Applied</div>
+                                <div id="payDiscountNote"
+                                    style="font-size:11px;color:var(--text-muted);margin-top:2px;"></div>
+                            </div>
+                            <div class="value" id="payDiscountAmt">− LKR 0.00</div>
+                        </div>
+
+                        <div class="pay-method-title">Payment Method</div>
+                        <div class="pay-methods">
+                            <div class="pay-method selected"><span class="pm-icon">💵</span>Cash</div>
+                        </div>
+                        <div class="section-divider"></div>
+                        <div class="payment-field">
+                            <div class="payment-label">💵 Cash Received</div>
+                            <input type="number" class="payment-input" id="cashReceived" placeholder="0.00" min="0"
+                                oninput="calcBalance()" />
+                        </div>
+                        <div class="balance-card">
+                            <div class="balance-label">Balance to Return</div>
+                            <div class="balance-amount" id="balanceAmount">LKR 0.00</div>
+                        </div>
+                        <button class="btn-confirm" onclick="confirmPayment()">✅ Confirm Payment</button>
+                        <div class="confirm-note">Invoice will be generated automatically after confirmation.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── CONFIRM SECTION ── -->
+        <div class="main" id="confirm-section" style="display:none;">
+            <div class="main-confirm">
+                <div class="glass-card" style="max-width:500px;width:100%;">
+                    <div class="panel-header"><span class="panel-title">🖨️ Print Invoice</span></div>
+                    <div class="panel-body" style="text-align:center;padding:40px;">
+                        <div style="font-size:64px;margin-bottom:20px;">🧾</div>
+                        <div style="font-size:18px;color:var(--text-primary);margin-bottom:16px;">Invoice & Receipt
+                            Management</div>
+                        <div style="color:var(--text-secondary);margin-bottom:30px;">Print the most recent transaction
+                            or delete invoices.</div>
+                        <div style="display:flex;gap:10px;justify-content:center;">
+                            <button class="btn-save" id="btnPrintInvoice" onclick="printInvoice()">🖨️ Print Invoice</button>
+                            <button class="btn-cancel" onclick="showToast('🗑️ Invoice deleted.')">🗑️ Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end .main-wrapper -->
+
+    <!-- ── ADD ORDER MODAL ── -->
+    <div class="modal-overlay" id="addOrderModal">
+        <div class="modal">
+            <div class="modal-title">➕ Add New Order</div>
+            <div class="form-group"><label>Table Number</label><input type="text" id="newTableNum"
+                    placeholder="e.g. 7" oninput="validateTableNumber()" />
+                <span class="field-error-msg" id="tableNumError">Numbers only! Please enter a valid table number.</span>
+            </div>
+            <div class="form-group"><label>Order Type</label><select id="newOrderType">
+                    <option>Dine-in</option>
+                    <option>Takeaway</option>
+                </select></div>
+            <div class="form-group"><label>Status</label><select id="newOrderStatus">
+                    <option>Ready</option>
+                    <option>Pending</option>
+                </select></div>
+            <div class="modal-actions">
+                <button class="btn-modal-save" id="btnSaveOrder" onclick="saveNewOrder()" disabled>Save Order</button>
+                <button class="btn-modal-cancel" onclick="closeModal('addOrderModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── ADD ITEM MODAL ── -->
+    <div class="modal-overlay" id="addItemModal">
+        <div class="modal">
+            <div class="modal-title">➕ Add Bill Item</div>
+            <div class="form-group"><label>Item Name</label><input type="text" id="newItemName"
+                    placeholder="e.g. Grilled Chicken" oninput="validateItemName()" />
+                <span class="field-error-msg" id="itemNameError">Invalid name! Please use letters only.</span>
+            </div>
+            <div class="form-group"><label>Quantity</label><input type="number" id="newItemQty" placeholder="1" min="1"
+                    value="1" /></div>
+            <div class="form-group"><label>Unit Price (LKR)</label><input type="number" id="newItemPrice"
+                    placeholder="0.00" min="0" /></div>
+            <div class="modal-actions">
+                <button class="btn-modal-save" id="btnSaveItem" onclick="saveNewItem()" disabled>Add Item</button>
+                <button class="btn-modal-cancel" onclick="closeModal('addItemModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── INVOICE OVERLAY ── -->
+    <div class="invoice-overlay" id="invoiceOverlay">
+        <div class="invoice-card">
+            <div class="inv-header">
+                <div class="inv-logo">🍽️</div>
+                <div class="inv-title">Invoice / Receipt</div>
+                <div class="inv-subtitle">Billing Management System</div>
+            </div>
+            <div class="inv-meta">
+                <div class="inv-meta-row"><span class="inv-meta-label">Invoice No.</span><span class="inv-meta-value"
+                        id="inv-no">#1023</span></div>
+                <div class="inv-meta-row"><span class="inv-meta-label">Date</span><span class="inv-meta-value"
+                        id="inv-date"></span></div>
+                <div class="inv-meta-row"><span class="inv-meta-label">Table</span><span class="inv-meta-value"
+                        id="inv-table">—</span></div>
+                <div class="inv-meta-row"><span class="inv-meta-label">Cashier</span><span
+                        class="inv-meta-value">Cashier01</span></div>
+                <div class="inv-meta-row"><span class="inv-meta-label">Order Type</span><span class="inv-meta-value"
+                        id="inv-type">—</span></div>
+                <div class="inv-meta-row"><span class="inv-meta-label">Status</span><span class="inv-meta-value"
+                        style="color:var(--green);">✔ Paid</span></div>
+            </div>
+            <div class="inv-items">
+                <div class="inv-items-label">Bill Items</div>
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invItemsBody"></tbody>
+                </table>
+            </div>
+            <div class="inv-totals" style="margin-top:16px;">
+                <div class="inv-total-row"><span>Subtotal</span><span id="inv-subtotal">LKR 0.00</span></div>
+                <div class="inv-total-row"><span>Service Charge (10%)</span><span id="inv-service">LKR 0.00</span></div>
+            </div>
+
+            <!-- ── DISCOUNT DETAILS BLOCK IN INVOICE ── -->
+            <div class="inv-discount-box" id="invDiscountBox" style="display:none;">
+                <div class="inv-discount-header">
+                    <div class="inv-discount-label">
+                        🏷️ Discount Details
+                        <span class="inv-discount-pill" id="invDiscountPill">10%</span>
+                    </div>
+                </div>
+                <div class="inv-discount-rows">
+                    <div class="inv-discount-col">
+                        <div class="inv-discount-col-label">Type</div>
+                        <div class="inv-discount-col-value" id="invDiscountType">Percentage</div>
+                    </div>
+                    <div class="inv-discount-col">
+                        <div class="inv-discount-col-label">Rate</div>
+                        <div class="inv-discount-col-value" id="invDiscountRate">10%</div>
+                    </div>
+                    <div class="inv-discount-col">
+                        <div class="inv-discount-col-label">Amount Saved</div>
+                        <div class="inv-discount-col-value highlight" id="invDiscountSaved">− LKR 0.00</div>
+                    </div>
+                </div>
+                <div class="inv-discount-note-row" id="invDiscountNoteRow" style="display:none;">
+                    📝 Reason: <span id="invDiscountNoteText"></span>
+                </div>
+            </div>
+
+            <div style="margin:0 36px;">
+                <div class="inv-total-grand"><span>TOTAL</span><span class="grand-amt" id="inv-total">LKR 0.00</span>
+                </div>
+            </div>
+            <div class="inv-payment">
+                <div class="inv-pay-row"><span>💵 Cash Received</span><span class="inv-pay-value" id="inv-cash">LKR
+                        0.00</span></div>
+                <div class="inv-pay-row"><span>🔄 Balance Returned</span><span class="inv-balance-value"
+                        id="inv-balance">LKR 0.00</span></div>
+            </div>
+            <div class="inv-footer">
+                <div class="inv-footer-divider"><span class="inv-footer-stars">✦ ✦ ✦</span></div>
+                <div class="inv-thankyou">Thank You! Come Again</div>
+                <div class="inv-footer-note">Please come again · For inquiries: info@restaurant.com</div>
+            </div>
+            <div class="inv-actions">
+                <button class="inv-btn inv-btn-print" onclick="window.print()">🖨️ Print Invoice</button>
+                <button class="inv-btn inv-btn-delete" onclick="showToast('🗑️ Invoice deleted.'); closeInvoice();">🗑️
+                    Delete</button>
+                <button class="inv-btn inv-btn-close" onclick="closeInvoice()">✕ Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── TOAST ── -->
+    <div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+    <script>
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            document.querySelectorAll('.nav-top-btn').forEach(btn => btn.classList.remove('active'));
+            if (id === 'billing-top') document.getElementById('navBtnBilling').classList.add('active');
+            if (id === 'sentiment-analytics') document.getElementById('navBtnSentiment').classList.add('active');
+        }
+
+        function switchSection(section, navEl) {
+            document.querySelectorAll('.main').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(section + '-section');
+            if (target) { target.style.display = 'flex'; target.classList.add('active'); }
+            if (navEl) navEl.classList.add('active');
+            const titles = {
+                dashboard: 'Billing Management System',
+                orders: '📋 Active Orders',
+                bill: '📄 Bill Details',
+                payment: '💳 Payment',
+                confirm: '🖨️ Print Invoice'
+            };
+            const titleEl = document.getElementById('headerTitle');
+            if (titleEl) titleEl.textContent = titles[section] || '';
+
+            if (section === 'dashboard') {
+                document.body.classList.add('dashboard-bg');
+            } else {
+                document.body.classList.remove('dashboard-bg');
+            }
+        }
+
+        // Initialize background conditionally on load
+        document.body.classList.add('dashboard-bg');
+
+        let orders = [], billItems = [], selectedOrder = null, lastConfirmedOrder = null;
+        let dailySales = 84250, billsProcessed = 47, cashCollected = 61800;
+        let discountType = 'pct'; // 'pct' or 'flat'
+
+        function setDiscountType(type) {
+            discountType = type;
+            document.getElementById('btnPct').classList.toggle('active', type === 'pct');
+            document.getElementById('btnFlat').classList.toggle('active', type === 'flat');
+            document.getElementById('discountSuffix').textContent = type === 'pct' ? '%' : '₨';
+            document.getElementById('discountValue').placeholder = type === 'pct' ? '0' : '0.00';
+            calcTotals();
+        }
+
+        function getDiscountAmount(sub, svc) {
+            const val = parseFloat(document.getElementById('discountValue').value) || 0;
+            if (val <= 0) return 0;
+            const preDiscount = sub + svc;
+            if (discountType === 'pct') return Math.min(preDiscount * (val / 100), preDiscount);
+            return Math.min(val, preDiscount);
+        }
+
+        function renderOrders() {
+            document.getElementById('ordersPanel').innerHTML = orders.map((o, i) => `
+            <div class="order-card ${selectedOrder === i ? 'active' : ''}" onclick="selectOrder(${i})">
+                <div class="order-card-top">
+                    <span class="order-id">${o.displayId}</span>
+                    <span class="badge ${o.type === 'Dine-in' ? 'badge-dine' : 'badge-take'}">${o.type}</span>
+                </div>
+                <div class="order-info">
+                    <span class="status-dot ${o.status === 'Ready' ? 'dot-ready' : 'dot-pending'}"></span>
+                    Table: <strong style="color:var(--text-primary)">${o.table}</strong> &nbsp;|&nbsp; ${o.status}
+                </div>
+                <div class="order-actions">
+                    <button class="action-btn btn-view"   onclick="event.stopPropagation();selectOrder(${i})">👁 View</button>
+                    <button class="action-btn btn-edit"   onclick="event.stopPropagation();editOrder(${i})">✏️ Edit</button>
+                    <button class="action-btn btn-delete" onclick="event.stopPropagation();deleteOrder(${i})">🗑 Delete</button>
+                </div>
+            </div>`).join('');
+        }
+
+        async function selectOrder(i) {
+            selectedOrder = i;
+            const o = orders[i];
+            document.getElementById('activeOrderLabel').textContent = `${o.displayId} · ${o.table}`;
+            if (!o.backendId) { billItems = o.items || []; renderBillItems(); renderOrders(); return; }
+            try {
+                const res = await fetch(`/api/orders/${o.backendId}/invoice`);
+                if (!res.ok) { billItems = o.items || []; renderBillItems(); renderOrders(); showToast('⚠️ Could not load bill details from backend.'); return; }
+                const invoice = await res.json();
+                billItems = (invoice.items || []).map(item => ({ name: item.itemName, qty: item.quantity, price: Number(item.unitPrice) }));
+                o.items = billItems; renderBillItems(); renderOrders();
+            } catch (e) { console.error(e); billItems = o.items || []; renderBillItems(); renderOrders(); showToast('⚠️ Error loading bill details from backend.'); }
+        }
+
+        function renderBillItems() {
+            document.getElementById('billItems').innerHTML = billItems.map((item, i) => `
+            <tr>
+                <td class="item-name">${item.name}</td>
+                <td>${item.qty}</td>
+                <td><span class="currency">LKR</span> ${item.price.toLocaleString()}</td>
+                <td style="color:var(--green);font-weight:700;"><span class="currency">LKR</span> ${(item.qty * item.price).toLocaleString()}</td>
+                <td>
+                    <div style="display:flex;gap:4px">
+                        <button class="action-btn btn-edit"   onclick="editItem(${i})">✏️</button>
+                        <button class="action-btn btn-delete" onclick="deleteItem(${i})">🗑</button>
+                    </div>
+                </td>
+            </tr>`).join('');
+            calcTotals();
+        }
+
+        function calcTotals() {
+            const sub = billItems.reduce((s, item) => s + item.qty * item.price, 0);
+            const svc = sub * 0.1;
+            const disc = getDiscountAmount(sub, svc);
+            const tot = sub + svc - disc;
+
+            document.getElementById('subtotal').innerHTML = fmt(sub);
+            document.getElementById('serviceCharge').innerHTML = fmt(svc);
+            document.getElementById('totalAmount').innerHTML = fmt(tot);
+            document.getElementById('payTotal').textContent = tot.toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+            // Discount badge & row
+            const discVal = parseFloat(document.getElementById('discountValue').value) || 0;
+            const badge = document.getElementById('discountBadge');
+            const discRow = document.getElementById('discountAmountRow');
+            if (disc > 0) {
+                const label = discountType === 'pct' ? `${discVal}% OFF` : `LKR ${discVal.toLocaleString()} OFF`;
+                badge.innerHTML = label;
+                badge.style.display = 'inline-block';
+                document.getElementById('discountAmountDisplay').innerHTML = `− ${fmt(disc)}`;
+                discRow.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+                discRow.style.display = 'none';
+            }
+
+            // Payment page discount summary
+            const payDiscSummary = document.getElementById('payDiscountSummary');
+            if (disc > 0) {
+                payDiscSummary.style.display = 'flex';
+                const discNote = document.getElementById('discountNote').value.trim();
+                const typeLabel = discountType === 'pct' ? `${discVal}% Percentage Discount` : `Flat LKR ${discVal.toLocaleString()} Discount`;
+                document.getElementById('payDiscountAmt').innerHTML = `− ${fmt(disc)}`;
+                document.getElementById('payDiscountNote').textContent = discNote ? `${typeLabel} · "${discNote}"` : typeLabel;
+            } else {
+                payDiscSummary.style.display = 'none';
+            }
+
+            calcBalance();
+        }
+
+        function calcBalance() {
+            const sub = billItems.reduce((s, i) => s + i.qty * i.price, 0);
+            const svc = sub * 0.1;
+            const disc = getDiscountAmount(sub, svc);
+            const tot = sub + svc - disc;
+            const cash = parseFloat(document.getElementById('cashReceived').value) || 0;
+            const bal = cash - tot;
+            document.getElementById('balanceAmount').innerHTML = fmt(bal);
+            document.getElementById('balanceAmount').style.color = bal < 0 ? 'var(--red)' : 'var(--green)';
+        }
+
+        function fmt(n) { return `<span class="currency">LKR</span> ${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`; }
+
+        function deleteItem(i) { billItems.splice(i, 1); renderBillItems(); showToast('🗑️ Item removed.'); }
+        function editItem(i) {
+            const it = billItems[i];
+            document.getElementById('newItemName').value = it.name;
+            document.getElementById('newItemQty').value = it.qty;
+            document.getElementById('newItemPrice').value = it.price;
+            billItems.splice(i, 1);
+            document.getElementById('addItemModal').classList.add('show');
+            validateItemName();
+        }
+        async function deleteOrder(i) {
+            const order = orders[i];
+            if (!order.backendId) {
+                orders.splice(i, 1);
+                if (selectedOrder === i) { selectedOrder = null; billItems = []; renderBillItems(); document.getElementById('activeOrderLabel').textContent = 'No order selected'; }
+                renderOrders(); showToast('🗑️ Order removed.');
+                return;
+            }
+
+            if (!confirm('Are you sure you want to delete this order from the database?')) return;
+
+            try {
+                const res = await fetch(`/api/orders/delete-order/${order.backendId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    orders.splice(i, 1);
+                    if (selectedOrder === i) { selectedOrder = null; billItems = []; renderBillItems(); document.getElementById('activeOrderLabel').textContent = 'No order selected'; }
+                    renderOrders();
+                    showToast('✅ Order deleted from database.');
+                } else {
+                    const msg = await res.text();
+                    alert('Failed to delete order from DB: ' + (msg || 'Check server logs'));
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Connection error. Failed to delete order.');
+            }
+        }
+        function editOrder(i) {
+            const o = orders[i];
+            document.getElementById('newTableNum').value = o.table;
+            document.getElementById('newOrderType').value = o.type;
+            document.getElementById('newOrderStatus').value = o.status;
+            orders.splice(i, 1); renderOrders();
+            document.getElementById('addOrderModal').classList.add('show');
+            validateTableNumber();
+        }
+        function openAddOrderModal() { document.getElementById('newTableNum').value = ''; document.getElementById('addOrderModal').classList.add('show'); validateTableNumber(); }
+        function openAddItemModal() {
+            if (selectedOrder === null) { showToast('⚠️ Please select an order first!'); return; }
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemQty').value = 1;
+            document.getElementById('newItemPrice').value = '';
+            document.getElementById('addItemModal').classList.add('show');
+            validateItemName();
+        }
+
+        function validateTableNumber() {
+            const input = document.getElementById('newTableNum');
+            const errorMsg = document.getElementById('tableNumError');
+            const saveBtn = document.getElementById('btnSaveOrder');
+            const val = input.value.trim();
+            const isValid = val !== '' && /^\d+$/.test(val);
+            const isEmpty = val === '';
+
+            if (!isEmpty && !isValid) {
+                input.classList.add('input-error');
+                errorMsg.classList.add('visible');
+                saveBtn.disabled = true;
+            } else {
+                input.classList.remove('input-error');
+                errorMsg.classList.remove('visible');
+                saveBtn.disabled = isEmpty;
+            }
+        }
+
+        function validateItemName() {
+            const input = document.getElementById('newItemName');
+            const errorMsg = document.getElementById('itemNameError');
+            const saveBtn = document.getElementById('btnSaveItem');
+            const val = input.value.trim();
+            const isValid = val !== '' && /^[A-Za-z\s]+$/.test(val);
+            const isEmpty = val === '';
+
+            if (!isEmpty && !isValid) {
+                input.classList.add('input-error');
+                errorMsg.classList.add('visible');
+                saveBtn.disabled = true;
+            } else {
+                input.classList.remove('input-error');
+                errorMsg.classList.remove('visible');
+                saveBtn.disabled = isEmpty;
+            }
+        }
+
+        async function saveNewOrder() {
+            const table = document.getElementById('newTableNum').value.trim();
+            if (!table || !/^\d+$/.test(table)) { showToast('⚠️ Please enter a valid table number (numbers only).'); return; }
+            const uiType = document.getElementById('newOrderType').value;
+            const uiStatus = document.getElementById('newOrderStatus').value;
+            const backendOrderType = uiType === 'Dine-in' ? 'DINE_IN' : 'TAKEAWAY';
+            try {
+                const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderType: backendOrderType, items: [] }) });
+                if (!res.ok) { showToast('⚠️ Error creating order in backend.'); return; }
+                const orderJson = await res.json();
+                orders.unshift({ backendId: orderJson.id, displayId: `ORD-${orderJson.id}`, table, type: uiType, status: uiStatus, items: [] });
+                selectedOrder = 0; billItems = orders[0].items;
+                incrementOrderCount(backendOrderType); // update doughnut chart live
+                renderOrders(); renderBillItems();
+                closeModal('addOrderModal');
+                showToast('✅ Order created. Now add bill items.');
+                openAddItemModal();
+            } catch (e) { console.error(e); showToast('⚠️ Unexpected error creating order.'); }
+        }
+
+        async function saveNewItem() {
+            if (selectedOrder === null) { showToast('⚠️ Please select an order first!'); return; }
+            const name = document.getElementById('newItemName').value.trim();
+            const qty = parseInt(document.getElementById('newItemQty').value);
+            const price = parseFloat(document.getElementById('newItemPrice').value);
+            if (!name || !qty || price === undefined || price === null || isNaN(price)) { showToast('⚠️ Please fill all fields.'); return; }
+            const currentOrder = orders[selectedOrder];
+            if (!currentOrder.backendId) { showToast('⚠️ Selected order is not linked with backend.'); return; }
+            try {
+                console.log('DEBUG: Adding new menu item:', { itemName: name, price, category: 'BILL' });
+                const menuRes = await fetch('/api/menu-items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ itemName: name, price, category: 'BILL' }) });
+                if (!menuRes.ok) {
+                    const menuErr = await menuRes.text();
+                    console.error('DEBUG: Error saving menu item:', menuErr);
+                    showToast('⚠️ Error saving menu item to backend.');
+                    return;
+                }
+                const menuJson = await menuRes.json();
+                console.log('DEBUG: Menu item saved successfully. ID:', menuJson.id);
+
+                console.log(`DEBUG: Attaching item ${menuJson.id} to order ${currentOrder.backendId}`);
+                const orderRes = await fetch(`/api/orders/${currentOrder.backendId}/items`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([{ itemId: menuJson.id, quantity: qty }]) });
+                if (!orderRes.ok) {
+                    const orderErr = await orderRes.text();
+                    console.error('DEBUG: Error attaching item to order:', orderErr);
+                    showToast('⚠️ Error attaching item to order in backend.');
+                    return;
+                }
+                console.log('DEBUG: Item attached successfully.');
+                if (!currentOrder.items) currentOrder.items = [];
+                currentOrder.items.push({ name, qty, price });
+                billItems = currentOrder.items;
+                renderBillItems(); closeModal('addItemModal');
+                showToast('✅ Item added and saved to database!');
+            } catch (e) { console.error(e); showToast('⚠️ Unexpected error adding item.'); }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        async function confirmPayment() {
+            if (selectedOrder === null) { showToast('⚠️ No order selected!'); return; }
+            const currentOrder = orders[selectedOrder];
+            if (!currentOrder.backendId) { showToast('⚠️ Selected order is not linked with backend.'); return; }
+            if (!currentOrder.items || currentOrder.items.length === 0) { showToast('⚠️ Bill is empty!'); return; }
+            const cash = parseFloat(document.getElementById('cashReceived').value) || 0;
+            const sub = currentOrder.items.reduce((s, i) => s + i.qty * i.price, 0);
+            const svc = sub * 0.1;
+            const disc = getDiscountAmount(sub, svc);
+            const tot = sub + svc - disc;
+            if (cash < tot) { showToast('⚠️ Cash received is less than total!'); return; }
+            try {
+                const payRes = await fetch('/api/payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: currentOrder.backendId, cashReceived: cash }) });
+                if (!payRes.ok) { showToast('⚠️ Error processing payment in backend.'); return; }
+                const invoice = await payRes.json();
+
+                const discVal = parseFloat(document.getElementById('discountValue').value) || 0;
+                const discNote = document.getElementById('discountNote').value.trim();
+
+                dailySales += tot;
+                billsProcessed += 1;
+                cashCollected += Number(invoice.cashReceived || cash);
+                document.getElementById('totalSalesDisplay').innerHTML = `<span class="currency">LKR</span> ${Math.round(dailySales).toLocaleString()}`;
+                document.getElementById('billsProcessedDisplay').textContent = billsProcessed.toString();
+                document.getElementById('cashCollectedDisplay').innerHTML = `<span class="currency">LKR</span> ${Math.round(cashCollected).toLocaleString()}`;
+
+                orders.splice(selectedOrder, 1); selectedOrder = null; billItems = [];
+                document.getElementById('activeOrderLabel').textContent = 'No order selected';
+                document.getElementById('cashReceived').value = '';
+                document.getElementById('discountValue').value = '';
+                document.getElementById('discountNote').value = '';
+                renderOrders(); renderBillItems();
+
+                // Store for printing in the sidebar card
+                lastConfirmedOrder = { invoice, currentOrder, discVal, discNote, discAmount: disc };
+                localStorage.setItem('lastInvoiceData', JSON.stringify(lastConfirmedOrder));
+
+                showToast('✅ Payment Successful! Invoice ready in Print Card.');
+            } catch (e) {
+                console.error(e);
+                showToast('⚠️ Unexpected error talking to backend.');
+            }
+        }
+
+        async function printInvoice() {
+            // Priority 1: Current session last confirmed order
+            if (lastConfirmedOrder) {
+                const data = lastConfirmedOrder;
+                updateInvoiceUI(data.invoice, data.currentOrder, data.discVal, data.discNote, data.discAmount);
+                document.getElementById('invoiceOverlay').classList.add('show');
+                return;
+            }
+
+            // Priority 2: Persistent storage for page refresh cases
+            const stored = localStorage.getItem('lastInvoiceData');
+            if (stored) {
+                try {
+                    const data = JSON.parse(stored);
+                    lastConfirmedOrder = data; // Restore to memory
+                    updateInvoiceUI(data.invoice, data.currentOrder, data.discVal, data.discNote, data.discAmount);
+                    document.getElementById('invoiceOverlay').classList.add('show');
+                    return;
+                } catch (e) {
+                    console.error('Storage parse error:', e);
+                }
+            }
+
+            showToast('⚠️ No recent invoice found.');
+            alert('No recent invoice found. Please complete a payment first.');
+        }
+
+        function updateInvoiceUI(invoice, currentOrder, discVal, discNote, discAmount) {
+            document.getElementById('inv-no').textContent = `#${invoice.orderId || invoice.id}`;
+            document.getElementById('inv-date').textContent = new Date(invoice.paymentDate || invoice.createdAt || new Date()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            document.getElementById('inv-table').textContent = currentOrder.table;
+            document.getElementById('inv-type').textContent = invoice.orderType || currentOrder.type;
+            document.getElementById('invItemsBody').innerHTML = (invoice.items || []).map(item => `
+            <tr>
+                <td>${item.itemName}</td>
+                <td>${item.quantity}</td>
+                <td><span class="currency">LKR</span> ${Number(item.unitPrice).toLocaleString()}</td>
+                <td><span class="currency">LKR</span> ${Number(item.subtotal || (item.quantity * item.unitPrice)).toLocaleString()}</td>
+            </tr>`).join('');
+
+            const sub = (invoice.items || []).reduce((s, it) => s + Number(it.subtotal || (it.quantity * it.unitPrice)), 0);
+            const svc = sub * 0.1;
+            const tot = sub + svc - discAmount;
+            const cash = Number(invoice.cashReceived || 0);
+
+            document.getElementById('inv-subtotal').innerHTML = fmt(sub);
+            document.getElementById('inv-service').innerHTML = fmt(svc);
+            document.getElementById('inv-total').innerHTML = fmt(tot);
+            document.getElementById('inv-cash').innerHTML = fmt(cash);
+            document.getElementById('inv-balance').innerHTML = fmt(cash > 0 ? cash - tot : 0);
+
+            const invDiscBox = document.getElementById('invDiscountBox');
+            if (discAmount > 0) {
+                invDiscBox.style.display = 'block';
+                const typeLabel = discountType === 'pct' ? 'Percentage' : 'Flat Amount';
+                const rateLabel = discountType === 'pct' ? `${discVal}%` : fmt(discVal);
+                document.getElementById('invDiscountPill').innerHTML = discountType === 'pct' ? `${discVal}% OFF` : `<span class="currency">LKR</span> ${discVal.toLocaleString()} OFF`;
+                document.getElementById('invDiscountType').textContent = typeLabel;
+                document.getElementById('invDiscountRate').textContent = rateLabel;
+                document.getElementById('invDiscountSaved').innerHTML = `− ${fmt(discAmount)}`;
+                const noteRow = document.getElementById('invDiscountNoteRow');
+                if (discNote) {
+                    noteRow.style.display = 'block';
+                    document.getElementById('invDiscountNoteText').textContent = discNote;
+                } else {
+                    noteRow.style.display = 'none';
+                }
+            } else {
+                invDiscBox.style.display = 'none';
+            }
+        }
+
+        function closeInvoice() { document.getElementById('invoiceOverlay').classList.remove('show'); }
+
+        document.getElementById('invoiceOverlay').addEventListener('click', function (e) {
+            if (e.target === this) closeInvoice();
+        });
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.className = 'toast';
+            if (msg.includes('⚠️') || msg.includes('❌')) {
+                t.classList.add('error');
+            }
+            void t.offsetWidth; // Trigger reflow to restart animation
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+        });
+
+        renderOrders(); renderBillItems();
+
+        /* ══════════════════════════════════════════
+           CHART.JS — DYNAMIC DOUGHNUT & BAR CHARTS
+        ══════════════════════════════════════════ */
+
+        // Keep chart references so we can update them later
+        let donutChart, barChart;
+
+        // Track order-type counts (updated by both local actions & API)
+        let dineInCount = 0, takeawayCount = 0;
+
+        (function initCharts() {
+            // ── 1. Order Distribution: Doughnut Chart ──
+            const donutCtx = document.getElementById('salesDonutChart').getContext('2d');
+            donutChart = new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Dine-In', 'Takeaway'],
+                    datasets: [{
+                        data: [0, 0],
+                        backgroundColor: ['#27AE60', '#E67E22'],
+                        borderColor: '#1a1a1a',
+                        borderWidth: 3,
+                        hoverBorderColor: '#ffffff',
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1a1a',
+                            titleColor: '#ffffff',
+                            bodyColor: '#c0c0c0',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: ctx => {
+                                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                    const pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                                    return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // ── 2. Weekly Order Volume: Bar Chart ──
+            const barCtx = document.getElementById('orderBarChart').getContext('2d');
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Orders',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: Array(7).fill('#333333'),
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        maxBarThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#888888', font: { size: 12, weight: '600' } },
+                            border: { display: false }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#888888', font: { size: 11 }, stepSize: 20 },
+                            border: { display: false },
+                            beginAtZero: true,
+                            title: { display: true, text: 'Number of Orders', color: '#888888', font: { size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1a1a1a',
+                            titleColor: '#ffffff',
+                            bodyColor: '#c0c0c0',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 10
+                        }
+                    }
+                }
+            });
+
+            // Fetch live data on load
+            fetchDashboardStats();
+        })();
+
+        /* ─────────────────────────────────────────────────
+           fetchDashboardStats()
+           Pulls data from the backend and refreshes both
+           charts + percentage labels dynamically.
+        ───────────────────────────────────────────────── */
+        async function fetchDashboardStats() {
+            try {
+                const res = await fetch('/api/orders/stats');
+                if (!res.ok) { console.warn('Stats API unavailable, using local counts'); updateDonutFromLocal(); return; }
+                const stats = await res.json();
+
+                // ── Update Order Distribution Doughnut ──
+                dineInCount = stats.dineInCount || 0;
+                takeawayCount = stats.takeawayCount || 0;
+                updateDonutChart();
+
+                // ── Update Weekly Bar Chart ──
+                const weeklyData = stats.weeklyOrders || [0, 0, 0, 0, 0, 0, 0];
+                const weeklyLabels = stats.weeklyLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                updateBarChart(weeklyLabels, weeklyData);
+
+            } catch (e) {
+                console.error('Error fetching dashboard stats:', e);
+                updateDonutFromLocal();
+            }
+        }
+
+        /** Refresh the doughnut chart from the current global count variables */
+        function updateDonutChart() {
+            const data = [dineInCount, takeawayCount];
+            const total = data.reduce((a, b) => a + b, 0);
+            donutChart.data.datasets[0].data = data;
+            donutChart.update();
+
+            // Update percentage labels in the right-side legend
+            document.getElementById('pctDineIn').textContent = total > 0 ? Math.round(dineInCount / total * 100) + '%' : '0%';
+            document.getElementById('pctTakeaway').textContent = total > 0 ? Math.round(takeawayCount / total * 100) + '%' : '0%';
+        }
+
+        /** Fallback: use local variables when API is unavailable */
+        function updateDonutFromLocal() {
+            updateDonutChart();
+        }
+
+        /** Refresh the bar chart, auto-highlighting the highest bar in Solid Yellow */
+        function updateBarChart(labels, data) {
+            const maxVal = Math.max(...data);
+            const colors = data.map(v => v === maxVal && maxVal > 0 ? '#f1c40f' : '#333333');
+
+            barChart.data.labels = labels;
+            barChart.data.datasets[0].data = data;
+            barChart.data.datasets[0].backgroundColor = colors;
+            barChart.update();
+        }
+
+        /**
+         * Call this after creating a new order locally to keep
+         * the doughnut chart in sync without waiting for the API.
+         * @param {'DINE_IN'|'TAKEAWAY'|'DELIVERY'} type
+         */
+        function incrementOrderCount(type) {
+            switch (type) {
+                case 'DINE_IN': dineInCount++; break;
+                case 'TAKEAWAY': takeawayCount++; break;
+            }
+            updateDonutChart();
+        }
+    </script>
+</body>
+
+</html>

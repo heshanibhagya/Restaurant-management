@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Sentiment Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        /* Section Visibility for SPA Behavior */
+        .sentiment-view-section {
+            display: none;
+        }
+        .sentiment-view-section.active-view {
+            display: block !important;
+        }
+        /* Sub-item Styling refinement */
+        .sub-item {
+            padding: 10px 20px !important;
+            font-size: 13px !important;
+            margin: 2px 8px !important;
+        }
+        .sub-item .nav-text {
+            color: rgba(255,255,255,0.6);
+        }
+        .sub-item.active .nav-text {
+            color: #ffffff;
+        }
+
+        /* ── SENTIMENT PAGE BACKGROUND ── */
+        body {
+            background-color: #000000 !important;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)),
+                url('https://www.byphotoz.com/wp-content/uploads/2018/01/indian-food-food-photography-zurich-food-photographer-switzerland-asian-kitchen-indian-kitche-zurich-gloria-bressan-1.jpg') !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-attachment: fixed !important;
+            margin: 0;
+            padding: 0;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        /* Disable background strictly for Sentiment Dashboard */
+        body.no-bg-dashboard {
+            background-color: #121212 !important;
+            background-image: none !important;
+        }
+
+        /* ── SIDEBAR: SOLID BLACK ── */
+        .sidebar {
+            background: #000000 !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        /* ── MAIN CONTAINER CARDS (Dark Charcoal #1a1a1a + Green Neon Glow) ── */
+        .glass-card, .panel, .card {
+            background: #1a1a1a !important; /* Premium Dark Charcoal from Billing */
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 2px solid #2ecc71 !important; /* Uniform Green Glow Border */
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6) !important;
+            border-radius: 18px !important;
+            color: #ffffff !important;
+        }
+
+        /* ── DASHBOARD NUMBERS (Smaller White Typography Fix) ── */
+        .stat-value,
+        #stat-total,
+        #stat-happiness,
+        #stat-avg {
+            font-size: 32px !important; /* Reduced for better balance */
+            color: #ffffff !important;  /* Pure White as requested */
+            font-weight: 700 !important;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.4) !important;
+            margin: 10px 0 !important;
+        }
+
+        /* High-Contrast Labels */
+        .stat-label,
+        .panel-body div {
+            font-size: 11px !important;
+            letter-spacing: 1.5px !important;
+            text-transform: uppercase !important;
+            color: rgba(255, 255, 255, 0.6) !important;
+            font-weight: 600 !important;
+        }
+
+        /* ── NEW STAT CARDS (Billing Style) ── */
+        .stat-card {
+            background: #1e1e1e !important; /* Matches Billing dark gray */
+            border-radius: 15px !important;
+            padding: 20px !important;
+            display: flex;
+            flex-direction: column;
+            color: #ffffff;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4) !important;
+            overflow: visible; /* to allow glow */
+        }
+        .stat-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 15px 15px 0 0;
+        }
+        .stat-card.card-green::before {
+            background: #2ecc71;
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.6);
+        }
+        .stat-card.card-purple::before {
+            background: #9b59b6;
+            box-shadow: 0 0 15px rgba(155, 89, 182, 0.6);
+        }
+        .stat-card.card-blue::before {
+            background: #3498db;
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.6);
+        }
+        .stat-card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+        .stat-card-value {
+            font-size: 38px;
+            font-weight: 700;
+            color: #ffffff;
+            text-align: center;
+            margin: auto 0;
+            padding: 10px 0;
+        }
+        .stat-card-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        /* ── SIDEBAR BUTTONS (Final Solid Billing Style - NO GLOW) ── */
+        .nav-item,
+        .nav-item.sub-item,
+        .logout-btn {
+            background: #1e1e1e !important; /* Solid Dark Gray for Inactive */
+            color: rgba(255, 255, 255, 0.8) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            padding: 12px 20px !important;
+            margin-bottom: 8px !important;
+            border-radius: 12px !important; /* Matches Billing Shape */
+            transition: all 0.2s ease !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            width: calc(100% - 24px) !important;
+            margin-left: 12px !important;
+            box-shadow: none !important; /* STRICTLY NO GLOW */
+            text-shadow: none !important; /* STRICTLY NO GLOW */
+        }
+
+        /* Active State: Solid Yellow Background (No Glow) */
+        .nav-item.active,
+        .nav-item.sub-item.active {
+            background: #f1c40f !important; /* Vibrant Yellow from Billing */
+            color: #000000 !important;      /* Sharp Black text */
+            border: none !important;        /* No border needed for solid style */
+            box-shadow: none !important;    /* STRICTLY NO GLOW */
+            font-weight: 700 !important;
+        }
+
+        .nav-item.active .nav-icon,
+        .nav-item.active .nav-text,
+        .nav-item.sub-item.active .nav-text {
+            color: #000000 !important;
+        }
+
+        /* Hover State: Solid Yellow Tint */
+        .nav-item:not(.active):hover,
+        .nav-item.sub-item:not(.active):hover,
+        .logout-btn:hover {
+            background: #2a2a2a !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+
+        /* ── SENTIMENT CHART CARDS ROW ── */
+        .sentiment-chart-row {
+            display: flex !important;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .sentiment-chart-card {
+            flex: 1;
+            background: #1e1e1e !important; /* Matches Billing dark gray */
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6) !important;
+            border-radius: 18px !important;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .sentiment-chart-card-title {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+        .sentiment-chart-card-body {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            min-height: 0;
+        }
+        .sentiment-donut-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            width: 100%;
+        }
+        .sentiment-donut-canvas-wrap {
+            width: 140px;
+            height: 140px;
+            flex-shrink: 0;
+        }
+        .sentiment-donut-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .sentiment-donut-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #c0c0c0;
+            font-weight: 500;
+        }
+        .sentiment-donut-legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .sentiment-donut-legend-item span.spct {
+            font-weight: 700;
+            color: #ffffff;
+            margin-left: auto;
+            padding-left: 12px;
+        }
+
+        /* ── RECENT ACTIVITY — REDESIGNED WIDE ROWS ── */
+        .ra-panel {
+            background: #1a1a1a !important;
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6) !important;
+            border-radius: 18px !important;
+            padding: 0 !important;
+            overflow: hidden;
+        }
+        .ra-panel .panel-header {
+            padding: 20px 28px 14px !important;
+        }
+        .ra-panel .panel-title {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            letter-spacing: 1.5px !important;
+            text-transform: uppercase !important;
+            color: #ffffff !important;
+        }
+        .ra-list {
+            padding: 0 20px 20px !important;
+            max-height: 520px;
+            overflow-y: auto;
+        }
+        .ra-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 16px 20px;
+            margin-bottom: 8px;
+            background: #111111;
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px;
+            transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+            cursor: default;
+        }
+        .ra-row:last-child {
+            margin-bottom: 0;
+        }
+        .ra-row:hover {
+            background: #1e1e1e;
+            border-color: rgba(46, 204, 113, 0.4);
+            transform: translateX(4px);
+        }
+        .ra-emoji {
+            font-size: 36px;
+            line-height: 1;
+            flex-shrink: 0;
+            width: 48px;
+            text-align: center;
+        }
+        .ra-text {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .ra-type {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .ra-type.ra-happy   { color: #2ecc71; }
+        .ra-type.ra-neutral { color: #f39c12; }
+        .ra-type.ra-sad     { color: #e74c3c; }
+        .ra-time {
+            font-size: 12px;
+            color: #888888;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+        .ra-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+            font-size: 15px;
+        }
+
+        .delete-btn {
+            background: rgba(231, 76, 60, 0.1);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-left: auto;
+        }
+        .delete-btn:hover {
+            background: #e74c3c;
+            color: #ffffff;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+        }
+
+        /* ── BOTTOM SENTIMENT STATUS ROW ── */
+        .bottom-status-container {
+            margin-top: 40px;
+            padding: 24px 0;
+            background: rgba(0, 0, 0, 0.4);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            /* Set to none by default, JS will change it to flex for main dashboard */
+            display: none;
+            justify-content: center;
+            align-items: center;
+            gap: 100px;
+            border-radius: 18px 18px 0 0;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.3);
+        }
+        .status-face-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .status-face-emoji {
+            font-size: 72px;
+            line-height: 1;
+            transition: transform 0.3s ease;
+            cursor: default;
+        }
+        .status-face-emoji:hover {
+            transform: scale(1.1);
+        }
+        /* Heavy Colored Glows using text-shadow */
+        .status-face-emoji.happy {
+            text-shadow: 0 0 30px rgba(46, 204, 113, 0.8), 0 0 60px rgba(46, 204, 113, 0.5);
+        }
+        .status-face-emoji.neutral {
+            text-shadow: 0 0 30px rgba(243, 156, 18, 0.8), 0 0 60px rgba(243, 156, 18, 0.5);
+        }
+        .status-face-emoji.sad {
+            text-shadow: 0 0 30px rgba(231, 76, 60, 0.8), 0 0 60px rgba(231, 76, 60, 0.5);
+        }
+        .status-face-label {
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="no-bg-dashboard">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-logo">
+            <div class="sidebar-brand-text">
+                <div class="sidebar-brand">Ceylon Culture</div>
+                <div class="sidebar-subtitle">Restaurant</div>
+            </div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <!-- Main: Dashboard link back -->
+        <a href="/billing" class="nav-item" style="text-decoration:none;">
+            <span class="nav-icon">📊</span><span class="nav-text">Dashboard</span>
+        </a>
+
+        <!-- Main: Sentiment Pod (active) -->
+        <div class="nav-item active">
+            <span class="nav-icon">😊</span><span class="nav-text">Sentiment Pod</span>
+        </div>
+
+        <!-- Sub-menu under Sentiment Pod -->
+        <div class="sub-nav-container" style="margin-left: 20px; display: flex; flex-direction: column; gap: 5px;">
+            <div class="nav-item sub-item active" onclick="showSentimentSection('sentiment-dashboard-view', this)">
+                <span class="nav-text"> Dashboard</span>
+            </div>
+            <div class="nav-item sub-item" onclick="showSentimentSection('sentiment-distribution-view', this)">
+                <span class="nav-text"> Vote Distribution</span>
+            </div>
+            <div class="nav-item sub-item" onclick="showSentimentSection('sentiment-activity-view', this)">
+                <span class="nav-text"> Recent Activity</span>
+            </div>
+            <div class="nav-item sub-item" onclick="showSentimentSection('sentiment-status-view', this)">
+                <span class="nav-text"> Counter Status</span>
+            </div>
+        </div>
+    </nav>
+</aside>
+<div class="main-wrapper">
+    <!-- ── HEADER ── -->
+    <header class="header">
+        <div class="header-left">
+            <div class="header-logo">🍽️</div>
+        </div>
+        <div class="header-center" id="headerTitle">Sentiment Analytics</div>
+        <div class="header-right">
+            <div class="header-date" id="currentDate"></div>
+            <button class="logout-btn">🚪 Logout</button>
+        </div>
+    </header>
+
+    <!-- ── MAIN CONTENT ── -->
+    <div class="main active" style="display:block;">
+        <div id="sentiment-content-area" style="padding-top: 10px;">
+            
+            <!-- SECTION 1: DASHBOARD -->
+            <div class="sentiment-view-section" id="sentiment-dashboard-view" style="display:block;">
+                <div class="main-dashboard" style="margin-top:0;">
+                    <!-- Card 1 -->
+                    <div class="stat-card card-green">
+                        <div class="stat-card-header"><span>📊</span> TOTAL FEEDBACKS</div>
+                        <div class="stat-card-value" id="stat-total">—</div>
+                        <div class="stat-card-label">Live responses</div>
+                    </div>
+                    <!-- Card 2 -->
+                    <div class="stat-card card-purple">
+                        <div class="stat-card-header"><span>😊</span> HAPPINESS RATE</div>
+                        <div class="stat-card-value" id="stat-happiness">—</div>
+                        <div class="stat-card-label">% Positive</div>
+                    </div>
+                    <!-- Card 3 -->
+                    <div class="stat-card card-blue">
+                        <div class="stat-card-header"><span>🎯</span> AVERAGE SCORE</div>
+                        <div class="stat-card-value" id="stat-avg">—</div>
+                        <div class="stat-card-label">Weighted score</div>
+                    </div>
+                </div>
+
+                <!-- ── SENTIMENT CHART CARDS ROW ── -->
+                <div class="sentiment-chart-row">
+                    <!-- Left: Sentiment Distribution Doughnut -->
+                    <div class="sentiment-chart-card">
+                        <div class="sentiment-chart-card-title">📊 Sentiment Distribution</div>
+                        <div class="sentiment-chart-card-body">
+                            <div class="sentiment-donut-wrapper">
+                                <div class="sentiment-donut-canvas-wrap">
+                                    <canvas id="sentimentDonutChart"></canvas>
+                                </div>
+                                <div class="sentiment-donut-legend" id="sentimentDonutLegend">
+                                    <div class="sentiment-donut-legend-item">
+                                        <span class="sentiment-donut-legend-dot" style="background:#27AE60;"></span>
+                                        Positive <span class="spct" id="spctPositive">0%</span>
+                                    </div>
+                                    <div class="sentiment-donut-legend-item">
+                                        <span class="sentiment-donut-legend-dot" style="background:#E67E22;"></span>
+                                        Neutral <span class="spct" id="spctNeutral">0%</span>
+                                    </div>
+                                    <div class="sentiment-donut-legend-item">
+                                        <span class="sentiment-donut-legend-dot" style="background:#E74C3C;"></span>
+                                        Negative <span class="spct" id="spctNegative">0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Right: Weekly Happiness Trend Bar -->
+                    <div class="sentiment-chart-card">
+                        <div class="sentiment-chart-card-title">📈 Weekly Happiness Trend (%)</div>
+                        <div class="sentiment-chart-card-body">
+                            <canvas id="happinessBarChart" style="max-height:220px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: VOTE DISTRIBUTION -->
+            <div class="sentiment-view-section" id="sentiment-distribution-view" style="display:none;">
+                <div class="panel">
+                    <div class="panel-header"><span class="panel-title">Vote Distribution</span></div>
+                    <div class="panel-body" style="position:relative; min-height: 450px; flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 32px;">
+                        <canvas id="sentiment-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: RECENT ACTIVITY (Redesigned) -->
+            <div class="sentiment-view-section" id="sentiment-activity-view" style="display:none;">
+                <div class="ra-panel" id="activity-section">
+                    <div class="panel-header"><span class="panel-title">💬 Recent Activity</span></div>
+                    <div class="ra-list" id="feed-list">
+                        <div class="ra-empty">Loading feedback...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: COUNTER STATUS -->
+            <div class="sentiment-view-section" id="sentiment-status-view" style="display:none;">
+                <div class="main-bill" id="status-section" style="margin-top:0;">
+                    <div class="panel">
+                        <div class="panel-header"><span class="panel-title">Cashier Counter Status</span></div>
+                        <div class="panel-body">
+                            <table class="bill-table" style="margin-bottom:0;">
+                            <thead><tr><th>Counter ID</th><th>Name</th><th>Location</th><th>Status</th><th>Last Ping</th></tr></thead>
+                            <tbody id="pod-table-body">
+                            <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── BOTTOM STATUS ROW (Persistent Footer) ── -->
+        <div class="bottom-status-container" id="sentiment-status-footer" style="display:flex;">
+            <div class="status-face-item">
+                <div class="status-face-emoji happy">😊</div>
+                <div class="status-face-label">Positive</div>
+            </div>
+            <div class="status-face-item">
+                <div class="status-face-emoji neutral">😐</div>
+                <div class="status-face-label">Neutral</div>
+            </div>
+            <div class="status-face-item">
+                <div class="status-face-emoji sad">😞</div>
+                <div class="status-face-label">Negative</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+    const API_BASE = '';
+    let sentimentChartInstance = null;
+
+    // Section switching function (SPA behavior)
+    function showSentimentSection(sectionId, element) {
+        // 1. Hide all sentiment sections
+        document.querySelectorAll('.sentiment-view-section').forEach(s => {
+            s.style.display = 'none';
+            s.classList.remove('active-view');
+        });
+        
+        // 2. Show the targeted section
+        const target = document.getElementById(sectionId);
+        if (target) {
+            target.style.display = 'block';
+            target.classList.add('active-view');
+        }
+
+        // 3. Update active button state
+        document.querySelectorAll('.nav-item.sub-item').forEach(b => {
+            b.classList.remove('active');
+        });
+        if (element) {
+            element.classList.add('active');
+        }
+
+        // 4. Update Header Title based on section
+        const titles = {
+            'sentiment-dashboard-view': 'Sentiment Dashboard',
+            'sentiment-distribution-view': 'Vote Distribution Analysis',
+            'sentiment-activity-view': 'Recent Feedback Activity',
+            'sentiment-status-view': 'Pod Terminal Status'
+        };
+        if (titles[sectionId]) {
+            document.getElementById('headerTitle').textContent = titles[sectionId];
+        }
+
+        // 5. Toggle Sentiment Footer Row and Dashboard Background Image
+        const footerRow = document.getElementById('sentiment-status-footer');
+        if (sectionId === 'sentiment-dashboard-view') {
+            document.body.classList.add('no-bg-dashboard');
+            if (footerRow) footerRow.style.display = 'flex';
+        } else {
+            document.body.classList.remove('no-bg-dashboard');
+            if (footerRow) footerRow.style.display = 'none';
+        }
+
+        // 6. Dynamic Chart Update
+        if (sectionId === 'sentiment-distribution-view' && sentimentChartInstance) {
+            setTimeout(() => sentimentChartInstance.update(), 100);
+        }
+    }
+
+    function initSentimentChart() {
+        const ctx = document.getElementById('sentiment-chart');
+        if (!ctx) return;
+        const chartCtx = ctx.getContext('2d');
+        
+        // Custom Gradients for each sentiment
+        let gradHappy = chartCtx.createLinearGradient(0, 0, 0, 300);
+        gradHappy.addColorStop(0, 'rgba(0, 255, 136, 0.7)');
+        gradHappy.addColorStop(1, 'rgba(0, 255, 136, 0.0)');
+
+        let gradNeutral = chartCtx.createLinearGradient(0, 0, 0, 300);
+        gradNeutral.addColorStop(0, 'rgba(255, 204, 0, 0.7)');
+        gradNeutral.addColorStop(1, 'rgba(255, 204, 0, 0.0)');
+
+        let gradSad = chartCtx.createLinearGradient(0, 0, 0, 300);
+        gradSad.addColorStop(0, 'rgba(255, 68, 68, 0.7)');
+        gradSad.addColorStop(1, 'rgba(255, 68, 68, 0.0)');
+
+        // Neon Glow Plugin
+        const barGlowPlugin = {
+            id: 'barGlow',
+            afterDraw: (chart) => {
+                const { ctx, data } = chart;
+                chart.getDatasetMeta(0).data.forEach((bar, index) => {
+                    const color = data.datasets[0].borderColor[index];
+                    ctx.save();
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = color;
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2;
+                    // Draw a subtle border glow around the bar
+                    ctx.strokeRect(bar.x - bar.width / 2, bar.y, bar.width, bar.base - bar.y);
+                    ctx.restore();
+                });
+            }
+        };
+
+        sentimentChartInstance = new Chart(chartCtx, {
+            type: 'bar',
+            data: {
+                labels: ['😊 Happy', '😐 Neutral', '😞 Sad'],
+                datasets: [{
+                    data: [0, 0, 0],
+                    backgroundColor: [gradHappy, gradNeutral, gradSad],
+                    borderColor: ['#00ff88', '#ffcc00', '#ff4444'],
+                    borderWidth: 2, 
+                    borderRadius: 8,
+                    hoverBackgroundColor: ['#00ff88', '#ffcc00', '#ff4444']
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8', font: { weight: '600' } }, grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            },
+            plugins: [barGlowPlugin]
+        });
+    }
+
+    async function safeFetch(url) {
+        try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return await res.json();
+        } catch (e) {
+            console.warn('API error', e.message);
+            return null;
+        }
+    }
+
+    async function deleteVote(id) {
+        if (!confirm('Are you sure you want to delete this feedback?')) return;
+        try {
+            console.log("Deleting vote with ID:", id); // Debug log
+            const res = await fetch(`${API_BASE}/api/delete-vote/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            
+            if (res.ok) {
+                // Instantly refresh the data
+                fetchSentimentData();
+            } else {
+                alert('Failed to delete feedback: ' + (data.error || 'Server error'));
+            }
+        } catch (e) {
+            console.error('Error deleting feedback', e);
+            alert('Error deleting feedback: ' + e.message);
+        }
+    }
+
+    async function fetchSentimentData() {
+        const stats = await safeFetch(`${API_BASE}/api/stats`);
+        if (stats) {
+            document.getElementById('stat-total').textContent = stats.total ?? 0;
+            document.getElementById('stat-happiness').textContent = (stats.happyRate ?? 0) + '%';
+            document.getElementById('stat-avg').textContent = (stats.score ?? 0);
+        }
+
+        // Update Vote Distribution Bar Chart with ONLY today's data
+        const todayStats = await safeFetch(`${API_BASE}/api/stats/today`);
+        if (todayStats && sentimentChartInstance) {
+            sentimentChartInstance.data.labels = [
+                `😊 Happy (${todayStats.happy || 0})`,
+                `😐 Neutral (${todayStats.neutral || 0})`,
+                `😞 Sad (${todayStats.sad || 0})`
+            ];
+            
+            const h = todayStats.happy || 0;
+            const n = todayStats.neutral || 0;
+            const s = todayStats.sad || 0;
+            
+            sentimentChartInstance.data.datasets[0].data = [h, n, s];
+            
+            // Force the Y-axis to scale down beautifully based on today's strict max
+            const maxVal = Math.max(h, n, s);
+            sentimentChartInstance.options.scales.y.suggestedMax = Math.max(5, maxVal + 1);
+            
+            sentimentChartInstance.update();
+        }
+
+        const feedData = await safeFetch(`${API_BASE}/api/feed`);
+        if (feedData) {
+            const container = document.getElementById('feed-list');
+            if (feedData.length === 0) {
+                container.innerHTML = '<div class="ra-empty">No feedback yet.</div>';
+            } else {
+                container.innerHTML = feedData.map(item => {
+                    let m = (item.sentiment || '').toLowerCase();
+                    let emoji = '❓', cls = '';
+                    if (m === 'happy')   { emoji = '😊'; cls = 'ra-happy'; }
+                    if (m === 'neutral') { emoji = '😐'; cls = 'ra-neutral'; }
+                    if (m === 'sad')     { emoji = '😞'; cls = 'ra-sad'; }
+                    let time = new Date(item.createdAt).toLocaleTimeString();
+                    let label = m.toUpperCase() + ' FEEDBACK';
+                    return `
+                    <div class="ra-row">
+                        <div class="ra-emoji">${emoji}</div>
+                        <div class="ra-text">
+                            <div class="ra-type ${cls}">${label}</div>
+                            <div class="ra-time">${time}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteVote(${item.voteId})" title="Delete Feedback">
+                            🗑️
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+        }
+
+        document.getElementById('pod-table-body').innerHTML = `
+            <tr>
+              <td>1</td>
+              <td class="item-name">Main Cashier</td>
+              <td>Exit Area</td>
+              <td><span class="status-dot dot-ready"></span><span style="color:var(--green);font-weight:600;">Online</span></td>
+              <td>Just now</td>
+            </tr>
+        `;
+    }
+
+    /* ══════════════════════════════════════════
+       DASHBOARD CHARTS — Doughnut & Bar
+    ══════════════════════════════════════════ */
+    let sentimentDonutChart, happinessBarChart;
+    let positiveCount = 0, neutralCount = 0, negativeCount = 0;
+
+    function initDashboardCharts() {
+        // ── 1. Sentiment Distribution: Doughnut Chart ──
+        const donutCtx = document.getElementById('sentimentDonutChart').getContext('2d');
+        sentimentDonutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Positive', 'Neutral', 'Negative'],
+                datasets: [{
+                    data: [0, 0, 0],
+                    backgroundColor: ['#27AE60', '#E67E22', '#E74C3C'],
+                    borderColor: '#1a1a1a',
+                    borderWidth: 3,
+                    hoverBorderColor: '#ffffff',
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: '62%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1a1a1a',
+                        titleColor: '#ffffff',
+                        bodyColor: '#c0c0c0',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 10,
+                        callbacks: {
+                            label: ctx => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? Math.round(ctx.parsed / total * 100) : 0;
+                                return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // ── 2. Weekly Happiness Trend: Bar Chart ──
+        const barCtx = document.getElementById('happinessBarChart').getContext('2d');
+        happinessBarChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Happiness %',
+                    data: [0, 0, 0, 0, 0, 0, 0],
+                    backgroundColor: Array(7).fill('#333333'),
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    maxBarThickness: 32
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#888888', font: { size: 12, weight: '600' } },
+                        border: { display: false }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#888888', font: { size: 11 }, stepSize: 20 },
+                        border: { display: false },
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: 'Happiness Rate (%)', color: '#888888', font: { size: 11 } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1a1a1a',
+                        titleColor: '#ffffff',
+                        bodyColor: '#c0c0c0',
+                        borderColor: 'rgba(255,255,255,0.15)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 10,
+                        callbacks: {
+                            label: ctx => `${ctx.parsed.y}%`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /** Refresh the doughnut chart from current sentiment counts */
+    function updateSentimentDonut() {
+        const data = [positiveCount, neutralCount, negativeCount];
+        const total = data.reduce((a, b) => a + b, 0);
+        sentimentDonutChart.data.datasets[0].data = data;
+        sentimentDonutChart.update();
+
+        document.getElementById('spctPositive').textContent = total > 0 ? Math.round(positiveCount / total * 100) + '%' : '0%';
+        document.getElementById('spctNeutral').textContent  = total > 0 ? Math.round(neutralCount  / total * 100) + '%' : '0%';
+        document.getElementById('spctNegative').textContent = total > 0 ? Math.round(negativeCount / total * 100) + '%' : '0%';
+    }
+
+    /** Refresh the happiness bar chart — bars ≥ 80% turn solid yellow */
+    function updateHappinessBar(labels, rates) {
+        const colors = rates.map(v => v >= 80 ? '#f1c40f' : '#333333');
+        happinessBarChart.data.labels = labels;
+        happinessBarChart.data.datasets[0].data = rates;
+        happinessBarChart.data.datasets[0].backgroundColor = colors;
+        happinessBarChart.update();
+    }
+
+    /** Fetch data from backend and update both dashboard charts dynamically */
+    async function fetchSentimentChartData() {
+        try {
+            // ── Doughnut: from /api/stats ──
+            const stats = await safeFetch('/api/stats');
+            if (stats) {
+                positiveCount = stats.happy   || 0;
+                neutralCount  = stats.neutral || 0;
+                negativeCount = stats.sad     || 0;
+                updateSentimentDonut();
+            }
+
+            // ── Bar: from /api/sentiment-weekly ──
+            const weekly = await safeFetch('/api/sentiment-weekly');
+            if (weekly) {
+                updateHappinessBar(weekly.labels || [], weekly.rates || []);
+            }
+        } catch (e) {
+            console.error('Error fetching sentiment chart data:', e);
+        }
+    }
+
+    setTimeout(() => {
+        initSentimentChart();
+        initDashboardCharts();
+        fetchSentimentData();
+        fetchSentimentChartData();
+        setInterval(() => { fetchSentimentData(); fetchSentimentChartData(); }, 5000);
+    }, 500);
+
+
+
+</script>
+</body>
+</html>
